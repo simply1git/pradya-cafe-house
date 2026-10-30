@@ -11,3 +11,4 @@ try {
 } catch (e) {
   console.log(JSON.stringify({}));
 }
+

@@ -177,3 +177,4 @@ export const TESTIMONIALS = [
     rating: 5,
   },
 ];
+
