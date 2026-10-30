@@ -1,4 +1,4 @@
-const fs = require('fs');
+import fs from 'node:fs';
 
 try {
   const input = fs.readFileSync(0, 'utf-8');
@@ -38,7 +38,6 @@ try {
     }));
   }
 } catch (err) {
-  // Always fall back safely without crashing
   console.log(JSON.stringify({
     decision: "allow"
   }));

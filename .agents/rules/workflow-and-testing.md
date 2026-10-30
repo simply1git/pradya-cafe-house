@@ -13,3 +13,4 @@ Before declaring any task complete:
 - Reproduce the issue first before applying any speculative fix.
 - Identify the root cause rather than patching symptoms.
 - After fixing, verify that the original failure no longer occurs AND that existing features remain unbroken.
+

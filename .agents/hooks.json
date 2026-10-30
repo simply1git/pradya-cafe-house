@@ -6,7 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node scripts/safety-gate.js",
+            "command": "node scripts/safety-gate.cjs",
             "timeout": 10
           }
         ]
@@ -17,7 +17,7 @@
     "SessionStart": [
       {
         "type": "command",
-        "command": "node scripts/session-start.js",
+        "command": "node scripts/session-start.cjs",
         "timeout": 10
       }
     ]

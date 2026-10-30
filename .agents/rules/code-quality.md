@@ -14,3 +14,4 @@ This rule governs code structure, modularity, and cleanliness across the workspa
 - Make targeted edits instead of large blanket rewrites whenever possible.
 - If introducing a new pattern or library, ensure compatibility with existing dependencies.
 - Remove obsolete or dead code only when confident it is unused, and check for references across the codebase first.
+

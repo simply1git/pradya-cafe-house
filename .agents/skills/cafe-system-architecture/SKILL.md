@@ -43,3 +43,4 @@ This skill defines the operational domain models and business workflows for Prad
 4. **Inventory Deduction**:
    - Automatically deduct recipe ingredients upon order confirmation.
    - Trigger low-stock alerts when inventory thresholds are breached.
+

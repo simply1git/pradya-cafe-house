@@ -27,3 +27,4 @@ Format: `<type>(<optional-scope>): <short description>`
 4. When branching:
    - Features: `feat/<feature-name>`
    - Bugfixes: `fix/<issue-name>`
+

@@ -10,3 +10,4 @@ This rule enforces data integrity, access control, and environment security.
 ## 2. Command Safety
 - Never run commands that wipe the root filesystem, terminate critical OS processes, or perform unversioned irreversible bulk deletions.
 - Ensure all automated scripts operate strictly within the repository boundaries.
+

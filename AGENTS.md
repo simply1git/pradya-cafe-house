@@ -42,3 +42,4 @@ Welcome to **Pradya Cafe House**. This document defines the operational standard
   - Step-by-step migration or deployment plans
   - Complex technical documentation and audit reports
 - Keep user-facing chat messages concise, informative, and link directly to created artifacts.
+
