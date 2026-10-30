@@ -1,0 +1,25 @@
+{
+  "safety-gate": {
+    "PreToolUse": [
+      {
+        "matcher": "run_command",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node scripts/safety-gate.js",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  },
+  "workspace-greeting": {
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": "node scripts/session-start.js",
+        "timeout": 10
+      }
+    ]
+  }
+}
