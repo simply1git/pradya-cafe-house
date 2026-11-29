@@ -1,184 +1,331 @@
 import React, { useState } from 'react';
-import { Coffee, Cake, Utensils, Sparkles, Clock, Search, MessageCircle, Heart } from 'lucide-react';
-import { MENU_CATEGORIES, MENU_ITEMS, CAFE_INFO } from '../data/menuData';
+import { Search, X, Plus, Minus, Clock, Sparkles, ShoppingBag } from 'lucide-react';
+import { MENU_CATEGORIES, MENU_ITEMS } from '../data/menuData';
 
-export default function MenuSection() {
+export default function MenuSection({ tray, onAddItem, onUpdateQty, onOpenTray }) {
   const [activeCategory, setActiveCategory] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
+  const [selectedNotes, setSelectedNotes] = useState({});
 
   const filteredItems = MENU_ITEMS.filter((item) => {
     const matchesCategory = activeCategory === 'all' || item.category === activeCategory;
-    const matchesSearch = item.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                          item.description.toLowerCase().includes(searchQuery.toLowerCase());
+    const q = searchQuery.trim().toLowerCase();
+    const matchesSearch =
+      !q ||
+      item.name.toLowerCase().includes(q) ||
+      item.description.toLowerCase().includes(q) ||
+      item.tag.toLowerCase().includes(q);
     return matchesCategory && matchesSearch;
   });
 
-  const handleOrderWhatsApp = (itemName, price) => {
-    const message = encodeURIComponent(`Hello Prajwal, I would like to order / inquire about "${itemName}" (₹${price}) from Pradya Cafe House.`);
-    window.open(`https://wa.me/91${CAFE_INFO.phone}?text=${message}`, '_blank');
+  const getCategoryCount = (catId) =>
+    catId === 'all'
+      ? MENU_ITEMS.length
+      : MENU_ITEMS.filter((item) => item.category === catId).length;
+
+  const getSelectedOption = (item) =>
+    selectedNotes[item.id] ?? (item.options && item.options[0]) ?? '';
+
+  const getTrayEntry = (item) => {
+    const note = getSelectedOption(item);
+    const key = `${item.id}::${note}`;
+    return tray.find((entry) => entry.key === key);
   };
 
+  const getTotalItemQtyInTray = (itemId) =>
+    tray
+      .filter((entry) => entry.id === itemId)
+      .reduce((sum, entry) => sum + entry.qty, 0);
+
+  const totalTrayItems = tray.reduce((sum, entry) => sum + entry.qty, 0);
+  const totalTrayAmount = tray.reduce((sum, entry) => sum + entry.price * entry.qty, 0);
+
   return (
-    <section id="menu" className="py-20 bg-cafe-100 text-cafe-950 relative">
+    <section id="menu" className="scroll-mt-20 py-16 sm:py-24 bg-parchment-50 text-roast-950 relative">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        
         {/* Section Header */}
-        <div className="text-center max-w-3xl mx-auto mb-12">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-cafe-200 border border-cafe-300 text-cafe-800 text-xs font-bold uppercase tracking-wider mb-3">
-            <Sparkles className="w-3.5 h-3.5 text-amber-600" />
-            <span>Handcrafted Flavors</span>
+        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-10">
+          <div className="max-w-2xl">
+            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-roast-100 border border-roast-200 text-roast-800 font-mono text-[11px] font-semibold uppercase tracking-wider mb-3">
+              <Sparkles className="w-3.5 h-3.5 text-amber-600" />
+              <span>Freshly Brewed & Baked Daily</span>
+            </div>
+            <h2 className="font-serif text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-roast-950">
+              Our Cafe Menu
+            </h2>
+            <p className="mt-2.5 text-sm sm:text-base text-roast-700 leading-relaxed">
+              Tap <strong>Add to Tray</strong> to build an itemized order slip, customize your brew or spice preference, and send it straight to Prajwal on WhatsApp.
+            </p>
           </div>
-          <h2 className="font-serif text-3xl sm:text-4xl md:text-5xl font-extrabold text-cafe-950 tracking-tight">
-            Our Signature Menu
-          </h2>
-          <p className="mt-3 text-base text-cafe-700">
-            From sunrise chai and pour-over coffee to oven-hot pastries and hearty comfort snacks, every recipe is made with authentic love.
-          </p>
+
+          {/* Live Tray Summary Pill on Desktop */}
+          {totalTrayItems > 0 && (
+            <button
+              type="button"
+              onClick={onOpenTray}
+              className="self-start lg:self-auto inline-flex items-center gap-3 px-4 py-2.5 rounded-2xl bg-roast-950 text-white shadow-lg hover:bg-roast-900 active:scale-[0.98] transition-all"
+            >
+              <ShoppingBag className="w-4 h-4 text-amber-400" />
+              <span className="text-xs font-semibold">
+                {totalTrayItems} {totalTrayItems === 1 ? 'item' : 'items'} in Tray
+              </span>
+              <span className="font-mono text-xs font-bold text-amber-300 tabular-nums">
+                ₹{totalTrayAmount}
+              </span>
+              <span className="text-xs text-amber-400 font-bold">Review →</span>
+            </button>
+          )}
         </div>
 
-        {/* Filter Controls & Search */}
-        <div className="flex flex-col md:flex-row items-center justify-between gap-4 mb-10 pb-6 border-b border-cafe-200">
-          
-          {/* Category Tabs */}
-          <div className="flex flex-wrap items-center justify-center gap-2 w-full md:w-auto">
+        {/* Category Filter Tabs & Search Bar */}
+        <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4 pb-6 mb-8 border-b border-roast-200/80">
+          <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 md:pb-0">
             {MENU_CATEGORIES.map((cat) => {
               const isActive = activeCategory === cat.id;
               return (
                 <button
+                  type="button"
                   key={cat.id}
                   onClick={() => setActiveCategory(cat.id)}
-                  className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all ${
+                  className={`h-10 px-4 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap inline-flex items-center gap-2 transition-all shrink-0 ${
                     isActive
-                      ? 'bg-cafe-900 text-amber-300 shadow-md shadow-cafe-950/20 scale-105'
-                      : 'bg-white text-cafe-700 hover:bg-cafe-200/80 border border-cafe-200'
+                      ? 'bg-roast-950 text-amber-300 shadow-md'
+                      : 'bg-white text-roast-700 border border-roast-200 hover:border-roast-400'
                   }`}
                 >
-                  {cat.name}
+                  <span>{cat.name}</span>
+                  <span
+                    className={`font-mono text-[10px] px-1.5 py-0.5 rounded-md tabular-nums ${
+                      isActive ? 'bg-white/10 text-amber-200' : 'bg-parchment-100 text-roast-500'
+                    }`}
+                  >
+                    {getCategoryCount(cat.id)}
+                  </span>
                 </button>
               );
             })}
           </div>
 
-          {/* Search Bar */}
-          <div className="relative w-full md:w-72">
-            <Search className="w-4 h-4 text-cafe-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+          {/* Search Input */}
+          <div className="relative w-full md:w-72 shrink-0">
+            <label htmlFor="menu-search" className="sr-only">
+              Search menu items
+            </label>
+            <Search className="w-4 h-4 text-roast-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
             <input
+              id="menu-search"
+              name="menuSearch"
               type="text"
-              placeholder="Search chai, maggi, cake..."
+              placeholder="Search chai, maggi, cakes..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-white border border-cafe-300 text-xs sm:text-sm text-cafe-900 placeholder-cafe-400 focus:outline-none focus:ring-2 focus:ring-amber-500/40 focus:border-amber-500 shadow-sm transition-all"
+              className="w-full h-11 pl-10 pr-9 rounded-xl bg-white border border-roast-200 text-sm text-roast-950 placeholder-roast-400 focus:outline-none focus:ring-2 focus:ring-amber-500/40 focus:border-amber-600 transition-all"
             />
             {searchQuery && (
               <button
+                type="button"
                 onClick={() => setSearchQuery('')}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-cafe-400 hover:text-cafe-700"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-md text-roast-400 hover:text-roast-800 hover:bg-roast-100"
+                aria-label="Clear search"
               >
-                Clear
+                <X className="w-4 h-4" />
               </button>
             )}
           </div>
-
         </div>
 
-        {/* Menu Cards Grid */}
+        {/* Menu Grid */}
         {filteredItems.length === 0 ? (
-          <div className="text-center py-16 bg-white rounded-2xl border border-cafe-200">
-            <Coffee className="w-12 h-12 text-cafe-300 mx-auto mb-3" />
-            <p className="text-lg font-serif font-bold text-cafe-800">No matching items found</p>
-            <p className="text-sm text-cafe-500 mt-1">Try searching for coffee, tea, cake, or biscuits.</p>
+          <div className="text-center py-16 bg-white rounded-3xl border border-roast-200/80">
+            <p className="font-serif text-xl font-bold text-roast-900">No items match "{searchQuery}"</p>
+            <p className="text-sm text-roast-600 mt-1">
+              Try searching for tea, filter coffee, cake, cookies, Maggi, or omelette.
+            </p>
             <button
-              onClick={() => { setActiveCategory('all'); setSearchQuery(''); }}
-              className="mt-4 px-4 py-2 rounded-lg bg-cafe-900 text-amber-300 text-xs font-semibold"
+              type="button"
+              onClick={() => {
+                setActiveCategory('all');
+                setSearchQuery('');
+              }}
+              className="mt-4 h-10 px-5 rounded-xl bg-roast-950 text-amber-300 text-xs font-bold"
             >
-              Reset Filters
+              Show All {MENU_ITEMS.length} Items
             </button>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
-            {filteredItems.map((item) => (
-              <div
-                key={item.id}
-                className="group bg-white rounded-2xl overflow-hidden border border-cafe-200/80 shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-300 flex flex-col justify-between"
-              >
-                {/* Image Container */}
-                <div className="relative h-48 overflow-hidden bg-cafe-100">
-                  <img
-                    src={item.image}
-                    alt={item.name}
-                    className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
-                    loading="lazy"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
-                  
-                  {/* Tag badge */}
-                  <span className="absolute top-3 left-3 px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-500 text-cafe-950 shadow-sm">
-                    {item.tag}
-                  </span>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            {filteredItems.map((item) => {
+              const selectedOption = getSelectedOption(item);
+              const activeEntry = getTrayEntry(item);
+              const totalForThisItem = getTotalItemQtyInTray(item.id);
 
-                  {/* Price Tag */}
-                  <div className="absolute bottom-3 right-3 px-3 py-1 rounded-full bg-cafe-950/85 backdrop-blur-sm text-amber-300 font-serif font-bold text-base shadow">
-                    ₹{item.price}
-                  </div>
-
-                  {/* Prep Time */}
-                  <div className="absolute bottom-3 left-3 flex items-center gap-1 text-[11px] font-medium text-white/90 drop-shadow">
-                    <Clock className="w-3.5 h-3.5 text-amber-300" />
-                    <span>{item.prepTime}</span>
-                  </div>
-                </div>
-
-                {/* Card Body */}
-                <div className="p-5 flex-1 flex flex-col justify-between">
+              return (
+                <article
+                  key={item.id}
+                  className="group bg-white rounded-2xl overflow-hidden border border-roast-200/80 shadow-sm hover:shadow-[0_12px_36px_rgba(39,23,14,0.1)] hover:-translate-y-0.5 transition-all duration-200 flex flex-col justify-between"
+                >
                   <div>
-                    <h3 className="font-serif text-lg font-bold text-cafe-950 group-hover:text-amber-800 transition-colors">
-                      {item.name}
-                    </h3>
-                    <p className="mt-1.5 text-xs text-cafe-600 leading-relaxed">
-                      {item.description}
-                    </p>
+                    {/* Edge-to-Edge Image */}
+                    <div className="relative aspect-[4/3] overflow-hidden bg-roast-100">
+                      <img
+                        src={item.image}
+                        alt={item.name}
+                        loading="lazy"
+                        onError={(e) => {
+                          if (e.currentTarget.src !== item.fallbackImage) {
+                            e.currentTarget.src = item.fallbackImage;
+                          }
+                        }}
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/65 via-black/10 to-transparent" />
+
+                      {/* Top Badges */}
+                      <div className="absolute top-3 left-3 right-3 flex items-center justify-between gap-2">
+                        <span className="px-2.5 py-1 rounded-full bg-roast-950/80 backdrop-blur-md border border-white/15 text-[10px] font-mono font-semibold uppercase tracking-wider text-amber-200">
+                          {item.tag}
+                        </span>
+
+                        {/* Veg / Egg Indian Cafe Indicator */}
+                        <span
+                          className={`inline-flex items-center gap-1 px-2 py-1 rounded-md bg-white/95 text-[10px] font-mono font-bold ${
+                            item.dietary === 'egg' ? 'text-amber-800' : 'text-emerald-800'
+                          }`}
+                          title={item.dietary === 'egg' ? 'Contains Egg' : '100% Vegetarian'}
+                        >
+                          <span
+                            className={`w-2 h-2 rounded-full ${
+                              item.dietary === 'egg' ? 'bg-amber-600' : 'bg-emerald-600'
+                            }`}
+                          />
+                          {item.dietary === 'egg' ? 'EGG' : 'VEG'}
+                        </span>
+                      </div>
+
+                      {/* Bottom Metadata */}
+                      <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between">
+                        <span className="inline-flex items-center gap-1 text-[11px] font-mono text-white/95 drop-shadow">
+                          <Clock className="w-3.5 h-3.5 text-amber-300" />
+                          {item.prepTime}
+                        </span>
+
+                        <span className="px-3 py-1 rounded-full bg-amber-400 text-roast-950 font-mono font-extrabold text-sm tabular-nums shadow">
+                          ₹{item.price}
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Card Text & Custom Options */}
+                    <div className="p-5 pb-3">
+                      <div className="flex items-start justify-between gap-2">
+                        <h3 className="font-serif text-lg font-bold text-roast-950 leading-snug">
+                          {item.name}
+                        </h3>
+                        {totalForThisItem > 0 && (
+                          <span className="font-mono text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 shrink-0 tabular-nums">
+                            {totalForThisItem} in tray
+                          </span>
+                        )}
+                      </div>
+                      <p className="mt-1.5 text-xs text-roast-600 leading-relaxed">
+                        {item.description}
+                      </p>
+
+                      {/* Quick Customization Chips */}
+                      {item.options && item.options.length > 0 && (
+                        <div className="mt-4">
+                          <p className="font-mono text-[10px] uppercase tracking-wider text-roast-400 mb-1.5">
+                            Preference
+                          </p>
+                          <div className="flex flex-wrap gap-1.5">
+                            {item.options.map((opt) => {
+                              const isSelected = selectedOption === opt;
+                              return (
+                                <button
+                                  type="button"
+                                  key={opt}
+                                  onClick={() =>
+                                    setSelectedNotes((prev) => ({ ...prev, [item.id]: opt }))
+                                  }
+                                  className={`px-2.5 py-1 rounded-lg text-[11px] font-medium border transition-colors ${
+                                    isSelected
+                                      ? 'bg-roast-900 text-amber-200 border-roast-900'
+                                      : 'bg-parchment-50 text-roast-700 border-roast-200 hover:border-roast-400'
+                                  }`}
+                                >
+                                  {opt}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      )}
+                    </div>
                   </div>
 
-                  {/* Card Bottom CTA */}
-                  <div className="mt-5 pt-4 border-t border-cafe-100 flex items-center justify-between">
-                    <span className="text-xs font-semibold text-cafe-500 capitalize">
-                      {item.category === 'drinks' ? 'Beverage' : item.category === 'bakery' ? 'Bakery Item' : 'Hot Meal'}
-                    </span>
-
-                    <button
-                      onClick={() => handleOrderWhatsApp(item.name, item.price)}
-                      className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 border border-emerald-300/60 text-emerald-800 text-xs font-bold transition-colors"
-                      title="Quick Order via WhatsApp"
-                    >
-                      <MessageCircle className="w-3.5 h-3.5 text-emerald-600" />
-                      <span>Order on WhatsApp</span>
-                    </button>
+                  {/* Card Footer Action */}
+                  <div className="px-5 pb-5 pt-2">
+                    {activeEntry ? (
+                      <div className="flex items-center justify-between h-11 px-2 rounded-xl bg-roast-950 text-white">
+                        <button
+                          type="button"
+                          onClick={() => onUpdateQty(activeEntry.key, activeEntry.qty - 1)}
+                          className="w-9 h-8 flex items-center justify-center rounded-lg hover:bg-white/10 active:scale-95 transition-all"
+                          aria-label={`Remove one ${item.name}`}
+                        >
+                          <Minus className="w-4 h-4 text-amber-300" />
+                        </button>
+                        <span className="font-mono text-xs font-bold tabular-nums">
+                          {activeEntry.qty} × {selectedOption}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => onUpdateQty(activeEntry.key, activeEntry.qty + 1)}
+                          className="w-9 h-8 flex items-center justify-center rounded-lg hover:bg-white/10 active:scale-95 transition-all"
+                          aria-label={`Add another ${item.name}`}
+                        >
+                          <Plus className="w-4 h-4 text-amber-300" />
+                        </button>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => onAddItem(item, selectedOption)}
+                        className="w-full h-11 rounded-xl bg-parchment-100 hover:bg-amber-500 text-roast-950 border border-roast-200 hover:border-amber-500 font-bold text-xs flex items-center justify-center gap-2 active:scale-[0.98] transition-all"
+                      >
+                        <Plus className="w-4 h-4" />
+                        <span>Add to Tray · ₹{item.price}</span>
+                      </button>
+                    )}
                   </div>
-
-                </div>
-              </div>
-            ))}
+                </article>
+              );
+            })}
           </div>
         )}
-
-        {/* Bottom Banner */}
-        <div className="mt-14 p-6 sm:p-8 rounded-2xl bg-gradient-to-r from-cafe-900 to-cafe-950 text-white shadow-xl flex flex-col sm:flex-row items-center justify-between gap-6 border border-cafe-800">
-          <div>
-            <h4 className="font-serif text-xl sm:text-2xl font-bold">Have special dietary preferences or bulk orders?</h4>
-            <p className="text-xs sm:text-sm text-cafe-200 mt-1">
-              We cater for birthday parties, meetings, and personalized sweet boxes.
-            </p>
-          </div>
-          <a
-            href="#contact"
-            className="px-6 py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-cafe-950 font-bold text-xs sm:text-sm shadow-md whitespace-nowrap transition-colors"
-          >
-            Talk to Prajwal Kumar
-          </a>
-        </div>
-
       </div>
+
+      {/* Floating Mobile Tray Bar (hidden on sm+ to never block desktop cards) */}
+      {totalTrayItems > 0 && (
+        <div className="sm:hidden fixed bottom-4 left-4 right-20 z-40">
+          <button
+            type="button"
+            onClick={onOpenTray}
+            className="w-full flex items-center justify-between gap-3 px-4 h-12 rounded-2xl bg-roast-950 hover:bg-roast-900 text-white border border-amber-400/35 shadow-[0_14px_40px_rgba(0,0,0,0.4)] active:scale-[0.98] transition-all"
+          >
+            <div className="flex items-center gap-2">
+              <ShoppingBag className="w-4 h-4 text-amber-400 shrink-0" />
+              <span className="text-xs font-bold whitespace-nowrap">
+                {totalTrayItems} {totalTrayItems === 1 ? 'Item' : 'Items'} ·{' '}
+                <span className="font-mono text-amber-300 tabular-nums">₹{totalTrayAmount}</span>
+              </span>
+            </div>
+            <span className="text-xs font-bold text-amber-400 whitespace-nowrap">
+              Order Slip →
+            </span>
+          </button>
+        </div>
+      )}
     </section>
   );
 }
-

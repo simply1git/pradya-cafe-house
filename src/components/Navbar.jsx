@@ -1,146 +1,154 @@
 import React, { useState, useEffect } from 'react';
-import { Coffee, Phone, MessageCircle, Menu as MenuIcon, X, Clock } from 'lucide-react';
+import { Phone, ShoppingBag, Menu as MenuIcon, X } from 'lucide-react';
+import BrandMark from './BrandMark';
 import { CAFE_INFO } from '../data/menuData';
+import { getCafeOpenStatus } from '../utils/cafeHours';
 
-export default function Navbar() {
+export default function Navbar({ trayCount, onOpenTray }) {
   const [isScrolled, setIsScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [status, setStatus] = useState(() => getCafeOpenStatus());
 
   useEffect(() => {
-    const handleScroll = () => {
-      setIsScrolled(window.scrollY > 30);
+    const handleScroll = () => setIsScrolled(window.scrollY > 24);
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    const interval = setInterval(() => setStatus(getCafeOpenStatus()), 60000);
+    return () => {
+      window.removeEventListener('scroll', handleScroll);
+      clearInterval(interval);
     };
-    window.addEventListener('scroll', handleScroll);
-    return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
   const navLinks = [
-    { name: 'Home', href: '#home' },
     { name: 'Menu', href: '#menu' },
     { name: 'Our Story', href: '#about' },
-    { name: 'Contact & Location', href: '#contact' },
+    { name: 'Reviews', href: '#reviews' },
+    { name: 'Contact & Visit', href: '#contact' },
   ];
 
-  const handleWhatsAppClick = () => {
-    const text = encodeURIComponent(`Hello Prajwal, I'm visiting the Pradya Cafe House website and would like to get in touch!`);
-    window.open(`https://wa.me/91${CAFE_INFO.phone}?text=${text}`, '_blank');
-  };
-
   return (
-    <header className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
-      isScrolled 
-        ? 'bg-cafe-950/90 backdrop-blur-md shadow-lg shadow-black/20 py-3 border-b border-cafe-800/40' 
-        : 'bg-gradient-to-b from-cafe-950/90 via-cafe-950/60 to-transparent py-5'
-    }`}>
+    <header
+      className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
+        isScrolled
+          ? 'bg-roast-950/95 backdrop-blur-lg shadow-xl shadow-black/25 py-3 border-b border-white/[0.08]'
+          : 'bg-gradient-to-b from-roast-950/95 via-roast-950/60 to-transparent py-4'
+      }`}
+    >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between">
-          
-          {/* Logo & Brand */}
-          <a href="#home" className="flex items-center gap-3 group">
-            <div className="w-11 h-11 rounded-full bg-gradient-to-br from-amber-600 to-cafe-800 flex items-center justify-center text-white shadow-md shadow-amber-900/30 group-hover:scale-105 transition-transform">
-              <Coffee className="w-6 h-6 text-amber-200" />
-            </div>
-            <div>
-              <span className="font-serif text-xl sm:text-2xl font-bold tracking-tight text-white block">
+        <div className="flex items-center justify-between gap-3 sm:gap-4">
+          {/* Brand Logo */}
+          <a href="#home" className="flex items-center gap-2.5 sm:gap-3 group min-w-0">
+            <BrandMark className="w-10 h-10 sm:w-11 sm:h-11 shrink-0 group-hover:scale-105 transition-transform duration-200" />
+            <div className="min-w-0">
+              <span className="font-serif text-lg sm:text-xl font-bold tracking-tight text-white block truncate">
                 Pradya <span className="text-amber-400 font-normal">Cafe House</span>
               </span>
-              <span className="text-[10px] tracking-widest uppercase text-amber-200/80 font-medium block">
-                Where every sip feels like home
+              <span className="font-mono text-[10px] tracking-wider uppercase text-roast-300 block truncate">
+                Yelahanka New Town<span className="hidden sm:inline"> · 560064</span>
               </span>
             </div>
           </a>
 
-          {/* Desktop Nav Links */}
-          <nav className="hidden md:flex items-center space-x-1 lg:space-x-2">
+          {/* Desktop Navigation */}
+          <nav className="hidden md:flex items-center gap-1" aria-label="Primary">
             {navLinks.map((link) => (
               <a
                 key={link.name}
                 href={link.href}
-                className="px-3.5 py-2 rounded-lg text-sm font-medium text-cafe-100 hover:text-amber-300 hover:bg-white/5 transition-colors"
+                className="px-3.5 py-2 rounded-xl text-sm font-medium text-roast-100 hover:text-amber-300 hover:bg-white/[0.06] transition-colors"
               >
                 {link.name}
               </a>
             ))}
           </nav>
 
-          {/* Action Buttons */}
-          <div className="hidden lg:flex items-center gap-3">
-            <a
-              href={`tel:${CAFE_INFO.phone}`}
-              className="flex items-center gap-2 px-3.5 py-2 rounded-full border border-amber-400/40 text-amber-300 text-xs font-semibold hover:bg-amber-400/10 transition-colors"
+          {/* Right Actions */}
+          <div className="flex items-center gap-2 sm:gap-3">
+            {/* Live IST Hours Chip */}
+            <div
+              className="hidden xl:flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/[0.06] border border-white/[0.1] text-[11px] font-mono text-roast-100"
+              title={`Current Bengaluru time: ${status.istTime}`}
             >
-              <Phone className="w-3.5 h-3.5" />
-              <span>Call Us</span>
-            </a>
+              <span
+                className={`w-2 h-2 rounded-full ${
+                  status.isOpen ? 'bg-emerald-400' : 'bg-amber-400'
+                }`}
+              />
+              <span>{status.shortLabel}</span>
+            </div>
 
+            {/* Cafe Tray Button */}
             <button
-              onClick={handleWhatsAppClick}
-              className="flex items-center gap-2 px-4 py-2 rounded-full bg-gradient-to-r from-emerald-600 to-emerald-500 hover:from-emerald-500 hover:to-emerald-400 text-white text-xs font-semibold shadow-md shadow-emerald-950/40 transition-all hover:scale-105"
+              type="button"
+              onClick={onOpenTray}
+              className="relative flex items-center gap-2 h-10 px-3.5 rounded-full bg-amber-500 hover:bg-amber-400 active:scale-[0.98] text-roast-950 font-bold text-xs shadow-lg shadow-amber-950/30 transition-all"
+              aria-label="Open order tray"
             >
-              <MessageCircle className="w-3.5 h-3.5" />
-              <span>WhatsApp</span>
+              <ShoppingBag className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Order Tray</span>
+              <span className="font-mono inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full bg-roast-950 text-amber-300 text-[11px] tabular-nums">
+                {trayCount}
+              </span>
             </button>
-          </div>
 
-          {/* Mobile Menu Button */}
-          <div className="md:hidden flex items-center gap-2">
+            {/* Call CTA */}
             <a
               href={`tel:${CAFE_INFO.phone}`}
-              className="p-2 rounded-full bg-amber-500/20 text-amber-300 hover:bg-amber-500/30"
-              aria-label="Call cafe"
+              className="hidden sm:flex items-center gap-1.5 h-10 px-3.5 rounded-full border border-white/15 bg-white/[0.05] hover:bg-white/[0.12] text-white text-xs font-semibold transition-colors"
             >
-              <Phone className="w-4 h-4" />
+              <Phone className="w-3.5 h-3.5 text-amber-300" />
+              <span>{CAFE_INFO.phone}</span>
             </a>
+
+            {/* Mobile Drawer Trigger */}
             <button
+              type="button"
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="p-2 rounded-lg text-cafe-200 hover:text-white hover:bg-white/10"
-              aria-label="Toggle menu"
+              className="md:hidden h-10 w-10 flex items-center justify-center rounded-xl text-roast-100 hover:text-white hover:bg-white/10 transition-colors"
+              aria-label="Toggle navigation menu"
             >
-              {mobileMenuOpen ? <X className="w-6 h-6" /> : <MenuIcon className="w-6 h-6" />}
+              {mobileMenuOpen ? <X className="w-5 h-5" /> : <MenuIcon className="w-5 h-5" />}
             </button>
           </div>
-
         </div>
       </div>
 
-      {/* Mobile Drawer */}
+      {/* Mobile Navigation Drawer */}
       {mobileMenuOpen && (
-        <div className="md:hidden bg-cafe-950/98 backdrop-blur-xl border-b border-cafe-800/80 px-4 pt-3 pb-6 animate-fadeIn">
-          <div className="space-y-1.5 pb-3 border-b border-cafe-800/50">
+        <div className="md:hidden bg-roast-950 border-t border-white/10 mt-3 px-4 py-5 space-y-4 shadow-2xl animate-fadeIn">
+          <div className="flex items-center justify-between px-3 py-2 rounded-xl bg-white/[0.05] border border-white/[0.08]">
+            <div className="flex items-center gap-2 text-xs font-mono text-roast-100">
+              <span
+                className={`w-2 h-2 rounded-full ${
+                  status.isOpen ? 'bg-emerald-400' : 'bg-amber-400'
+                }`}
+              />
+              <span>{status.label}</span>
+            </div>
+          </div>
+
+          <div className="space-y-1">
             {navLinks.map((link) => (
               <a
                 key={link.name}
                 href={link.href}
                 onClick={() => setMobileMenuOpen(false)}
-                className="block px-4 py-2.5 rounded-lg text-base font-medium text-cafe-100 hover:text-amber-300 hover:bg-white/5"
+                className="flex items-center h-11 px-3 rounded-xl text-sm font-medium text-roast-100 hover:text-amber-300 hover:bg-white/5"
               >
                 {link.name}
               </a>
             ))}
           </div>
 
-          <div className="pt-4 flex flex-col gap-2.5">
-            <a
-              href={`tel:${CAFE_INFO.phone}`}
-              className="flex items-center justify-center gap-2 w-full py-2.5 rounded-xl border border-amber-400/30 text-amber-300 font-semibold text-sm"
-            >
-              <Phone className="w-4 h-4" />
-              <span>Call Prajwal Kumar ({CAFE_INFO.formattedPhone})</span>
-            </a>
-            <button
-              onClick={() => {
-                handleWhatsAppClick();
-                setMobileMenuOpen(false);
-              }}
-              className="flex items-center justify-center gap-2 w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-sm shadow-md"
-            >
-              <MessageCircle className="w-4 h-4" />
-              <span>Chat on WhatsApp</span>
-            </button>
-          </div>
+          <a
+            href={`tel:${CAFE_INFO.phone}`}
+            className="flex items-center justify-center gap-2 w-full h-11 rounded-xl bg-amber-500 text-roast-950 font-bold text-sm"
+          >
+            <Phone className="w-4 h-4" />
+            <span>Call Prajwal ({CAFE_INFO.formattedPhone})</span>
+          </a>
         </div>
       )}
     </header>
   );
 }
-

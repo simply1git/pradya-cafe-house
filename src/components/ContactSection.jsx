@@ -1,179 +1,214 @@
-import React, { useState } from 'react';
-import { 
-  Phone, 
-  Mail, 
-  MessageCircle, 
-  MapPin, 
-  Clock, 
-  Send, 
-  Calendar, 
-  Users, 
-  CheckCircle, 
-  Sparkles, 
-  Coffee, 
+import React, { useState, useEffect } from 'react';
+import {
+  Phone,
+  Mail,
+  MessageCircle,
+  MapPin,
+  Clock,
+  CheckCircle2,
   ExternalLink,
   Copy,
-  Check
+  Check,
+  UserPlus,
+  Eye,
+  ChevronDown,
 } from 'lucide-react';
-import { CAFE_INFO } from '../data/menuData';
+import { CAFE_INFO, MENU_ITEMS } from '../data/menuData';
+import { getCafeOpenStatus } from '../utils/cafeHours';
+import { downloadCafeVCard } from '../utils/vcard';
 
-export default function ContactSection() {
+export default function ContactSection({ tray, onNotify }) {
+  const todayIso = new Date().toISOString().split('T')[0];
+
+  const [status, setStatus] = useState(() => getCafeOpenStatus());
   const [formData, setFormData] = useState({
     name: '',
     phone: '',
     email: '',
     inquiryType: 'Table Reservation',
     guests: '2 Guests',
-    date: '',
-    time: '',
+    date: todayIso,
+    time: '6:30 PM',
     selectedItems: [],
     message: '',
   });
 
-  const [copiedPhone, setCopiedPhone] = useState(false);
-  const [copiedEmail, setCopiedEmail] = useState(false);
-  const [submittedStatus, setSubmittedStatus] = useState(null);
+  const [copiedKey, setCopiedKey] = useState('');
+  const [fieldError, setFieldError] = useState('');
+  const [showPreview, setShowPreview] = useState(false);
+  const [submittedChannel, setSubmittedChannel] = useState('');
 
-  const availableQuickItems = [
-    'Filter Coffee', 
-    'Masala Tea', 
-    'Ginger Tea', 
-    'Lemon Tea', 
-    'Chocolate Cake', 
-    'Pastries', 
-    'Cookies & Biscuits', 
-    'Masala Maggi', 
-    'Bread Omelette'
-  ];
+  useEffect(() => {
+    const timer = setInterval(() => setStatus(getCafeOpenStatus()), 60000);
+    return () => clearInterval(timer);
+  }, []);
 
-  const toggleItemSelection = (item) => {
-    setFormData(prev => {
-      const exists = prev.selectedItems.includes(item);
+  const copyToClipboard = async (text, key, label) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedKey(key);
+      onNotify(`${label} copied to clipboard.`, 'info');
+      setTimeout(() => setCopiedKey(''), 2200);
+    } catch {
+      onNotify(`Could not copy automatically: ${text}`, 'info');
+    }
+  };
+
+  const toggleItemSelection = (itemName) => {
+    setFormData((prev) => {
+      const exists = prev.selectedItems.includes(itemName);
       return {
         ...prev,
-        selectedItems: exists 
-          ? prev.selectedItems.filter(i => i !== item)
-          : [...prev.selectedItems, item]
+        selectedItems: exists
+          ? prev.selectedItems.filter((name) => name !== itemName)
+          : [...prev.selectedItems, itemName],
       };
     });
   };
 
-  const handleCopyPhone = () => {
-    navigator.clipboard.writeText(CAFE_INFO.phone);
-    setCopiedPhone(true);
-    setTimeout(() => setCopiedPhone(false), 2500);
-  };
-
-  const handleCopyEmail = () => {
-    navigator.clipboard.writeText(CAFE_INFO.email);
-    setCopiedEmail(true);
-    setTimeout(() => setCopiedEmail(false), 2500);
-  };
-
   const buildMessageContent = () => {
-    const itemsPart = formData.selectedItems.length > 0 
-      ? `\n☕ Items of Interest: ${formData.selectedItems.join(', ')}` 
-      : '';
-    const reservationPart = formData.inquiryType === 'Table Reservation' 
-      ? `\n👥 Party Size: ${formData.guests}\n📅 Preferred Date/Time: ${formData.date || 'Today'} ${formData.time || 'Evening'}` 
-      : '';
+    const trayLines =
+      tray.length > 0
+        ? `\n🛒 *Tray Items:*\n` +
+          tray.map((t) => `  • ${t.name} x${t.qty} (₹${t.price * t.qty})`).join('\n')
+        : '';
 
-    return `*Inquiry for Pradya Cafe House*
-👤 *Name*: ${formData.name || 'Valued Guest'}
-📞 *Phone*: ${formData.phone || 'Not provided'}
-✉️ *Email*: ${formData.email || 'Not provided'}
-📌 *Purpose*: ${formData.inquiryType}${reservationPart}${itemsPart}
-💬 *Message*: ${formData.message || 'Looking forward to visiting!'}`;
+    const quickItemsLine =
+      formData.selectedItems.length > 0
+        ? `\n☕ *Items of Interest:* ${formData.selectedItems.join(', ')}`
+        : '';
+
+    const scheduleLine =
+      formData.inquiryType === 'Table Reservation'
+        ? `\n👥 *Party Size:* ${formData.guests}\n📅 *Date & Time:* ${formData.date} at ${formData.time}`
+        : `\n📅 *Preferred Date & Time:* ${formData.date} (${formData.time})`;
+
+    return [
+      `*INQUIRY — PRADYA CAFE HOUSE*`,
+      `────────────────────────`,
+      `👤 *Name:* ${formData.name.trim() || 'Guest'}`,
+      `📞 *Phone:* ${formData.phone.trim() || 'Not provided'}`,
+      formData.email.trim() ? `✉️ *Email:* ${formData.email.trim()}` : null,
+      `📌 *Type:* ${formData.inquiryType}${scheduleLine}${quickItemsLine}${trayLines}`,
+      `💬 *Note:* ${formData.message.trim() || 'Looking forward to visiting Yelahanka New Town!'}`,
+    ]
+      .filter((line) => line !== null)
+      .join('\n');
+  };
+
+  const validateForm = () => {
+    if (!formData.name.trim()) {
+      setFieldError('Please enter your name so Prajwal knows who to address.');
+      return false;
+    }
+    if (!formData.phone.trim() || formData.phone.replace(/\D/g, '').length < 10) {
+      setFieldError('Please enter a valid 10-digit mobile or WhatsApp number.');
+      return false;
+    }
+    setFieldError('');
+    return true;
   };
 
   const handleSendWhatsApp = (e) => {
     e.preventDefault();
-    if (!formData.name && !formData.phone) {
-      alert("Please provide your name or contact number so Prajwal can assist you!");
-      return;
-    }
+    if (!validateForm()) return;
     const message = encodeURIComponent(buildMessageContent());
-    window.open(`https://wa.me/91${CAFE_INFO.phone}?text=${message}`, '_blank');
-    setSubmittedStatus('whatsapp');
+    window.open(`https://wa.me/91${CAFE_INFO.phone}?text=${message}`, '_blank', 'noopener,noreferrer');
+    setSubmittedChannel('WhatsApp');
+    onNotify('Inquiry opened in WhatsApp! Tap send to connect with Prajwal.', 'success');
   };
 
   const handleSendEmail = (e) => {
     e.preventDefault();
-    const subject = encodeURIComponent(`Pradya Cafe House Inquiry from ${formData.name || 'Guest'}`);
+    if (!validateForm()) return;
+    const subject = encodeURIComponent(
+      `${formData.inquiryType} — Pradya Cafe House (${formData.name.trim()})`
+    );
     const body = encodeURIComponent(buildMessageContent());
     window.location.href = `mailto:${CAFE_INFO.email}?subject=${subject}&body=${body}`;
-    setSubmittedStatus('email');
+    setSubmittedChannel('Email');
+    onNotify('Inquiry formatted in your email app.', 'success');
   };
 
   return (
-    <section id="contact" className="py-20 bg-cafe-950 text-white relative overflow-hidden">
-      
-      {/* Decorative ambient background glows */}
-      <div className="absolute top-0 right-1/4 w-96 h-96 bg-amber-600/10 rounded-full blur-3xl pointer-events-none" />
-      <div className="absolute bottom-0 left-10 w-96 h-96 bg-cafe-700/20 rounded-full blur-3xl pointer-events-none" />
+    <section id="contact" className="scroll-mt-20 py-16 sm:py-24 bg-roast-950 text-white relative overflow-hidden">
+      <div className="grain-overlay absolute inset-0 pointer-events-none" />
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-        
         {/* Section Header */}
-        <div className="text-center max-w-3xl mx-auto mb-16">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-amber-500/10 border border-amber-400/30 text-amber-300 text-xs font-bold uppercase tracking-wider mb-3">
-            <Sparkles className="w-3.5 h-3.5 text-amber-400" />
-            <span>We Would Love to Host You</span>
-          </div>
-          <h2 className="font-serif text-3xl sm:text-4xl md:text-5xl font-extrabold tracking-tight text-white">
-            Get in Touch with Prajwal Kumar
+        <div className="max-w-2xl mb-12">
+          <p className="font-mono text-[11px] font-bold uppercase tracking-widest text-amber-400 mb-2">
+            Visit & Connect
+          </p>
+          <h2 className="font-serif text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-white">
+            Reach Prajwal Kumar Directly
           </h2>
-          <p className="mt-3 text-sm sm:text-base text-cafe-200/90 font-light">
-            Have a question, craving our special chai & cakes, or planning a group reservation? Reach out anytime — we reply promptly!
+          <p className="mt-2.5 text-sm sm:text-base text-roast-200 leading-relaxed">
+            Reserve a table, request a birthday cake, or drop by our cozy spot at{' '}
+            <strong className="text-white">RWF West Colony, Yelahanka New Town</strong>.
           </p>
         </div>
 
-        {/* 4 Direct Contact Cards */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-16">
-          
-          {/* Card 1: Direct Call */}
-          <div className="p-5 rounded-2xl bg-cafe-900/80 border border-cafe-800 hover:border-amber-500/40 transition-all group flex flex-col justify-between">
+        {/* 4 Direct Action Cards */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-12">
+          {/* Card 1: Phone */}
+          <div className="p-5 rounded-2xl bg-roast-900/60 border border-white/[0.08] hover:border-amber-500/40 backdrop-blur-md flex flex-col justify-between transition-colors">
             <div>
-              <div className="w-12 h-12 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-400 flex items-center justify-center mb-4 group-hover:scale-105 transition-transform">
-                <Phone className="w-5 h-5" />
+              <div className="w-10 h-10 rounded-xl bg-amber-500/15 border border-amber-400/25 text-amber-300 flex items-center justify-center mb-4">
+                <Phone className="w-4 h-4" />
               </div>
-              <p className="text-xs uppercase tracking-wider text-cafe-400 font-semibold">Direct Phone Call</p>
-              <h3 className="font-serif text-lg font-bold text-white mt-1">{CAFE_INFO.formattedPhone}</h3>
-              <p className="text-xs text-cafe-300 mt-1">Direct line to Prajwal Kumar. Quickest for table inquiries.</p>
+              <p className="font-mono text-[10px] uppercase tracking-wider text-roast-300">
+                Direct Call
+              </p>
+              <h3 className="font-mono text-base font-bold text-white mt-1 tabular-nums">
+                {CAFE_INFO.formattedPhone}
+              </h3>
+              <p className="text-xs text-roast-300 mt-1">Ask about fresh bakes or table space.</p>
             </div>
-            <div className="pt-4 mt-3 border-t border-cafe-800 flex items-center gap-2">
+            <div className="pt-4 mt-4 border-t border-white/[0.08] flex items-center gap-2">
               <a
                 href={`tel:${CAFE_INFO.phone}`}
-                className="flex-1 text-center py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-cafe-950 text-xs font-bold transition-colors"
+                className="flex-1 h-9 inline-flex items-center justify-center rounded-xl bg-amber-400 hover:bg-amber-300 text-roast-950 text-xs font-bold transition-colors"
               >
                 Call Now
               </a>
               <button
-                onClick={handleCopyPhone}
-                className="p-2 rounded-lg bg-white/5 hover:bg-white/10 text-cafe-300 hover:text-white transition-colors"
-                title="Copy Phone Number"
+                type="button"
+                onClick={() => copyToClipboard(CAFE_INFO.phone, 'phone', 'Phone number')}
+                className="h-9 w-9 inline-flex items-center justify-center rounded-xl bg-white/[0.06] hover:bg-white/[0.12] text-roast-200 transition-colors"
+                aria-label="Copy phone number"
               >
-                {copiedPhone ? <Check className="w-4 h-4 text-emerald-400" /> : <Copy className="w-4 h-4" />}
+                {copiedKey === 'phone' ? (
+                  <Check className="w-4 h-4 text-emerald-400" />
+                ) : (
+                  <Copy className="w-4 h-4" />
+                )}
               </button>
             </div>
           </div>
 
-          {/* Card 2: WhatsApp Chat */}
-          <div className="p-5 rounded-2xl bg-cafe-900/80 border border-cafe-800 hover:border-emerald-500/40 transition-all group flex flex-col justify-between">
+          {/* Card 2: WhatsApp */}
+          <div className="p-5 rounded-2xl bg-roast-900/60 border border-white/[0.08] hover:border-emerald-500/40 backdrop-blur-md flex flex-col justify-between transition-colors">
             <div>
-              <div className="w-12 h-12 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 flex items-center justify-center mb-4 group-hover:scale-105 transition-transform">
-                <MessageCircle className="w-5 h-5" />
+              <div className="w-10 h-10 rounded-xl bg-emerald-500/15 border border-emerald-400/25 text-emerald-300 flex items-center justify-center mb-4">
+                <MessageCircle className="w-4 h-4" />
               </div>
-              <p className="text-xs uppercase tracking-wider text-cafe-400 font-semibold">Instant WhatsApp</p>
-              <h3 className="font-serif text-lg font-bold text-white mt-1">+91 8296507938</h3>
-              <p className="text-xs text-cafe-300 mt-1">Pre-order snacks, ask menu specials, or send instant feedback.</p>
+              <p className="font-mono text-[10px] uppercase tracking-wider text-roast-300">
+                WhatsApp Host
+              </p>
+              <h3 className="font-serif text-base font-bold text-white mt-1">
+                {CAFE_INFO.founder}
+              </h3>
+              <p className="text-xs text-roast-300 mt-1">Quick pre-orders & takeaway requests.</p>
             </div>
-            <div className="pt-4 mt-3 border-t border-cafe-800">
+            <div className="pt-4 mt-4 border-t border-white/[0.08]">
               <a
-                href={`https://wa.me/91${CAFE_INFO.phone}?text=${encodeURIComponent("Hi Prajwal! I would like to inquire about Pradya Cafe House.")}`}
+                href={`https://wa.me/91${CAFE_INFO.phone}?text=${encodeURIComponent(
+                  'Hi Prajwal, I would like to connect with Pradya Cafe House!'
+                )}`}
                 target="_blank"
                 rel="noreferrer"
-                className="flex items-center justify-center gap-2 w-full py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-md shadow-emerald-950 transition-colors"
+                className="w-full h-9 inline-flex items-center justify-center gap-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition-colors"
               >
                 <MessageCircle className="w-3.5 h-3.5" />
                 <span>Chat on WhatsApp</span>
@@ -181,108 +216,141 @@ export default function ContactSection() {
             </div>
           </div>
 
-          {/* Card 3: Direct Email */}
-          <div className="p-5 rounded-2xl bg-cafe-900/80 border border-cafe-800 hover:border-amber-500/40 transition-all group flex flex-col justify-between">
+          {/* Card 3: Email */}
+          <div className="p-5 rounded-2xl bg-roast-900/60 border border-white/[0.08] hover:border-amber-500/40 backdrop-blur-md flex flex-col justify-between transition-colors">
             <div>
-              <div className="w-12 h-12 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-400 flex items-center justify-center mb-4 group-hover:scale-105 transition-transform">
-                <Mail className="w-5 h-5" />
+              <div className="w-10 h-10 rounded-xl bg-amber-500/15 border border-amber-400/25 text-amber-300 flex items-center justify-center mb-4">
+                <Mail className="w-4 h-4" />
               </div>
-              <p className="text-xs uppercase tracking-wider text-cafe-400 font-semibold">Official Email</p>
-              <h3 className="font-serif text-sm sm:text-base font-bold text-white mt-1 break-all">{CAFE_INFO.email}</h3>
-              <p className="text-xs text-cafe-300 mt-1">Perfect for corporate catering, partnerships, and event booking.</p>
+              <p className="font-mono text-[10px] uppercase tracking-wider text-roast-300">
+                Official Email
+              </p>
+              <h3 className="font-mono text-xs sm:text-sm font-bold text-white mt-1 break-all">
+                {CAFE_INFO.email}
+              </h3>
+              <p className="text-xs text-roast-300 mt-1">Events, catering & group bookings.</p>
             </div>
-            <div className="pt-4 mt-3 border-t border-cafe-800 flex items-center gap-2">
+            <div className="pt-4 mt-4 border-t border-white/[0.08] flex items-center gap-2">
               <a
                 href={`mailto:${CAFE_INFO.email}`}
-                className="flex-1 text-center py-2 rounded-lg bg-white/10 hover:bg-white/20 text-white text-xs font-bold transition-colors"
+                className="flex-1 h-9 inline-flex items-center justify-center rounded-xl bg-white/[0.08] hover:bg-white/[0.15] text-white text-xs font-bold transition-colors"
               >
                 Write Email
               </a>
               <button
-                onClick={handleCopyEmail}
-                className="p-2 rounded-lg bg-white/5 hover:bg-white/10 text-cafe-300 hover:text-white transition-colors"
-                title="Copy Email Address"
+                type="button"
+                onClick={() => copyToClipboard(CAFE_INFO.email, 'email', 'Email address')}
+                className="h-9 w-9 inline-flex items-center justify-center rounded-xl bg-white/[0.06] hover:bg-white/[0.12] text-roast-200 transition-colors"
+                aria-label="Copy email address"
               >
-                {copiedEmail ? <Check className="w-4 h-4 text-emerald-400" /> : <Copy className="w-4 h-4" />}
+                {copiedKey === 'email' ? (
+                  <Check className="w-4 h-4 text-emerald-400" />
+                ) : (
+                  <Copy className="w-4 h-4" />
+                )}
               </button>
             </div>
           </div>
 
-          {/* Card 4: Operating Hours & Host */}
-          <div className="p-5 rounded-2xl bg-cafe-900/80 border border-cafe-800 hover:border-amber-500/40 transition-all group flex flex-col justify-between">
+          {/* Card 4: Hours + Save vCard */}
+          <div className="p-5 rounded-2xl bg-roast-900/60 border border-white/[0.08] hover:border-amber-500/40 backdrop-blur-md flex flex-col justify-between transition-colors">
             <div>
-              <div className="w-12 h-12 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-400 flex items-center justify-center mb-4 group-hover:scale-105 transition-transform">
-                <Clock className="w-5 h-5" />
+              <div className="w-10 h-10 rounded-xl bg-amber-500/15 border border-amber-400/25 text-amber-300 flex items-center justify-center mb-4">
+                <Clock className="w-4 h-4" />
               </div>
-              <div className="flex items-center gap-2">
-                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-                <p className="text-xs uppercase tracking-wider text-emerald-400 font-semibold">Open All 7 Days</p>
-              </div>
-              <h3 className="font-serif text-base font-bold text-white mt-1">7:30 AM – 10:30 PM</h3>
-              <p className="text-xs text-cafe-300 mt-1">Weekend extended service until 11:00 PM for late tea cravings.</p>
-            </div>
-            <div className="pt-4 mt-3 border-t border-cafe-800 text-[11px] text-cafe-400 flex items-center justify-between">
-              <span>Hosted with care by</span>
-              <span className="font-semibold text-amber-300">{CAFE_INFO.founder}</span>
-            </div>
-          </div>
-
-        </div>
-
-        {/* Main 2-Column Layout: Interactive Form + Map & Visit Info */}
-        <div className="grid lg:grid-cols-12 gap-8 items-start">
-          
-          {/* Left Column: Interactive Inquiry & Reservation Form */}
-          <div className="lg:col-span-7 bg-cafe-900/90 rounded-3xl p-6 sm:p-8 border border-cafe-800 shadow-2xl backdrop-blur-md">
-            
-            <div className="flex items-center justify-between pb-6 border-b border-cafe-800 mb-6">
-              <div>
-                <h3 className="font-serif text-2xl font-bold text-white">Send an Inquiry or Reserve a Table</h3>
-                <p className="text-xs sm:text-sm text-cafe-300 mt-1">
-                  Choose your preferences; you can instantly dispatch via WhatsApp or Email.
+              <div className="flex items-center gap-1.5">
+                <span
+                  className={`w-2 h-2 rounded-full ${
+                    status.isOpen ? 'bg-emerald-400' : 'bg-amber-400'
+                  }`}
+                />
+                <p
+                  className={`font-mono text-[10px] uppercase tracking-wider font-bold ${
+                    status.isOpen ? 'text-emerald-300' : 'text-amber-300'
+                  }`}
+                >
+                  {status.shortLabel}
                 </p>
               </div>
-              <div className="hidden sm:block">
-                <span className="px-3 py-1 rounded-full bg-amber-500/20 text-amber-300 text-xs font-semibold border border-amber-500/30">
-                  Instant Dispatch
-                </span>
+              <h3 className="font-mono text-base font-bold text-white mt-1 tabular-nums">
+                {CAFE_INFO.hours.daily}
+              </h3>
+              <p className="text-xs text-roast-300 mt-1">Open every day · IST ({status.istTime})</p>
+            </div>
+            <div className="pt-4 mt-4 border-t border-white/[0.08]">
+              <button
+                type="button"
+                onClick={() => {
+                  downloadCafeVCard();
+                  onNotify('Contact card saved to your device!', 'success');
+                }}
+                className="w-full h-9 inline-flex items-center justify-center gap-1.5 rounded-xl bg-white/[0.08] hover:bg-white/[0.15] text-amber-200 text-xs font-bold transition-colors"
+              >
+                <UserPlus className="w-3.5 h-3.5" />
+                <span>Save Contact (.vcf)</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {/* 2-Column Interactive Hub: Reservation/Inquiry Form + Yelahanka Map */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+          {/* Left: Form */}
+          <div className="lg:col-span-7 min-w-0 rounded-3xl bg-roast-900/70 border border-white/[0.09] p-6 sm:p-8 backdrop-blur-xl shadow-[0_20px_50px_rgba(0,0,0,0.4)]">
+            <div className="flex items-start justify-between gap-4 pb-5 mb-6 border-b border-white/[0.08]">
+              <div>
+                <h3 className="font-serif text-2xl font-bold text-white">
+                  Book a Table or Send an Inquiry
+                </h3>
+                <p className="text-xs sm:text-sm text-roast-300 mt-1">
+                  Dispatches straight to Prajwal on WhatsApp or Email with zero middlemen.
+                </p>
               </div>
+              <button
+                type="button"
+                onClick={() => setShowPreview((p) => !p)}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.1] text-[11px] font-mono text-amber-200 shrink-0 transition-colors"
+              >
+                <Eye className="w-3.5 h-3.5" />
+                <span>{showPreview ? 'Hide Slip' : 'Preview Slip'}</span>
+              </button>
             </div>
 
-            {submittedStatus && (
-              <div className="mb-6 p-4 rounded-xl bg-emerald-950/80 border border-emerald-600/50 flex items-center gap-3 text-emerald-200 text-xs sm:text-sm animate-fadeIn">
-                <CheckCircle className="w-5 h-5 text-emerald-400 flex-shrink-0" />
+            {submittedChannel && (
+              <div className="mb-6 p-4 rounded-2xl bg-emerald-950/70 border border-emerald-500/40 flex items-center gap-3 text-emerald-100 text-xs sm:text-sm animate-fadeUp">
+                <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0" />
                 <div>
-                  <p className="font-semibold text-white">Thank you! Your inquiry was prepared.</p>
-                  <p className="text-emerald-300/90 text-xs mt-0.5">
-                    Prajwal Kumar received your inquiry via {submittedStatus === 'whatsapp' ? 'WhatsApp' : 'Email'}. You can also call directly anytime.
+                  <p className="font-bold text-white">
+                    Message prepared for {submittedChannel}!
+                  </p>
+                  <p className="text-xs text-emerald-200/90 mt-0.5">
+                    Confirm sending inside {submittedChannel}, or call {CAFE_INFO.formattedPhone} directly.
                   </p>
                 </div>
               </div>
             )}
 
-            <form className="space-y-5">
-              
-              {/* Inquiry Type Radio / Buttons */}
+            <form className="space-y-5" noValidate>
+              {/* Purpose selector */}
               <div>
-                <label className="block text-xs font-semibold text-cafe-300 uppercase tracking-wider mb-2">
-                  What can we help you with?
+                <label className="block font-mono text-[10px] font-bold uppercase tracking-wider text-roast-300 mb-2">
+                  Inquiry Purpose
                 </label>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                   {[
-                    'Table Reservation', 
-                    'Takeaway Order', 
-                    'Party Catering', 
-                    'General Inquiry'
+                    'Table Reservation',
+                    'Takeaway Order',
+                    'Birthday / Cakes',
+                    'General Inquiry',
                   ].map((type) => (
                     <button
                       type="button"
                       key={type}
                       onClick={() => setFormData({ ...formData, inquiryType: type })}
-                      className={`py-2 px-3 rounded-xl text-xs font-semibold transition-all border ${
+                      className={`h-10 px-3 rounded-xl text-xs font-semibold border transition-all ${
                         formData.inquiryType === type
-                          ? 'bg-amber-500 text-cafe-950 border-amber-400 shadow-md font-bold'
-                          : 'bg-cafe-950/60 text-cafe-300 border-cafe-800 hover:border-cafe-700 hover:text-white'
+                          ? 'bg-amber-400 text-roast-950 border-amber-400 font-bold shadow-md'
+                          : 'bg-roast-950/70 text-roast-200 border-white/[0.08] hover:border-white/25'
                       }`}
                     >
                       {type}
@@ -291,232 +359,270 @@ export default function ContactSection() {
                 </div>
               </div>
 
-              {/* Name and Phone */}
+              {/* Name & Phone */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-medium text-cafe-300 mb-1.5">
-                    Your Full Name *
+                  <label htmlFor="contact-name" className="block text-xs font-medium text-roast-200 mb-1.5">
+                    Full Name *
                   </label>
                   <input
+                    id="contact-name"
+                    name="contactName"
                     type="text"
-                    required
-                    placeholder="e.g. Ramesh Chandra"
+                    placeholder="Your name"
                     value={formData.name}
-                    onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                    className="w-full px-4 py-2.5 rounded-xl bg-cafe-950/80 border border-cafe-800 text-sm text-white placeholder-cafe-500 focus:outline-none focus:ring-2 focus:ring-amber-500/50 focus:border-amber-500"
+                    onChange={(e) => {
+                      setFormData({ ...formData, name: e.target.value });
+                      setFieldError('');
+                    }}
+                    className="w-full h-11 px-4 rounded-xl bg-roast-950/80 border border-white/10 text-sm text-white placeholder-roast-500 focus:outline-none focus:ring-2 focus:ring-amber-400/50 focus:border-amber-400"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-cafe-300 mb-1.5">
-                    WhatsApp / Phone Number *
+                  <label htmlFor="contact-phone" className="block text-xs font-medium text-roast-200 mb-1.5">
+                    Phone / WhatsApp *
                   </label>
                   <input
+                    id="contact-phone"
+                    name="contactPhone"
                     type="tel"
-                    required
-                    placeholder="e.g. 9876543210"
+                    placeholder="10-digit mobile number"
                     value={formData.phone}
-                    onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                    className="w-full px-4 py-2.5 rounded-xl bg-cafe-950/80 border border-cafe-800 text-sm text-white placeholder-cafe-500 focus:outline-none focus:ring-2 focus:ring-amber-500/50 focus:border-amber-500"
+                    onChange={(e) => {
+                      setFormData({ ...formData, phone: e.target.value });
+                      setFieldError('');
+                    }}
+                    className="w-full h-11 px-4 rounded-xl bg-roast-950/80 border border-white/10 text-sm text-white placeholder-roast-500 focus:outline-none focus:ring-2 focus:ring-amber-400/50 focus:border-amber-400"
                   />
                 </div>
               </div>
 
-              {/* Email & Guests */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {/* Date, Time, Guests (Always visible cleanly!) */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div>
-                  <label className="block text-xs font-medium text-cafe-300 mb-1.5">
-                    Email Address (Optional)
+                  <label htmlFor="contact-date" className="block text-xs font-medium text-roast-200 mb-1.5">
+                    Preferred Date
                   </label>
                   <input
-                    type="email"
-                    placeholder="yourname@gmail.com"
-                    value={formData.email}
-                    onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                    className="w-full px-4 py-2.5 rounded-xl bg-cafe-950/80 border border-cafe-800 text-sm text-white placeholder-cafe-500 focus:outline-none focus:ring-2 focus:ring-amber-500/50 focus:border-amber-500"
+                    id="contact-date"
+                    name="contactDate"
+                    type="date"
+                    value={formData.date}
+                    min={todayIso}
+                    onChange={(e) => setFormData({ ...formData, date: e.target.value })}
+                    className="w-full h-11 px-3.5 rounded-xl bg-roast-950/80 border border-white/10 text-sm text-white [color-scheme:dark] focus:outline-none focus:ring-2 focus:ring-amber-400/50 focus:border-amber-400"
                   />
                 </div>
-
+                <div>
+                  <label htmlFor="contact-time" className="block text-xs font-medium text-roast-200 mb-1.5">
+                    Time (8 AM – 10 PM)
+                  </label>
+                  <div className="relative">
+                    <select
+                      id="contact-time"
+                      name="contactTime"
+                      value={formData.time}
+                      onChange={(e) => setFormData({ ...formData, time: e.target.value })}
+                      className="w-full h-11 pl-3.5 pr-9 rounded-xl bg-roast-950/80 border border-white/10 text-sm text-white appearance-none [color-scheme:dark] focus:outline-none focus:ring-2 focus:ring-amber-400/50 focus:border-amber-400"
+                    >
+                      <option value="8:30 AM">8:30 AM (Morning)</option>
+                      <option value="10:30 AM">10:30 AM (Mid-Morning)</option>
+                      <option value="1:00 PM">1:00 PM (Afternoon)</option>
+                      <option value="4:30 PM">4:30 PM (Evening Chai)</option>
+                      <option value="6:30 PM">6:30 PM (Evening)</option>
+                      <option value="8:30 PM">8:30 PM (Night)</option>
+                    </select>
+                    <ChevronDown className="w-4 h-4 text-roast-300 pointer-events-none absolute right-3 top-1/2 -translate-y-1/2" />
+                  </div>
+                </div>
                 {formData.inquiryType === 'Table Reservation' ? (
                   <div>
-                    <label className="block text-xs font-medium text-cafe-300 mb-1.5">
-                      Number of Guests
+                    <label htmlFor="contact-guests" className="block text-xs font-medium text-roast-200 mb-1.5">
+                      Guests
                     </label>
-                    <select
-                      value={formData.guests}
-                      onChange={(e) => setFormData({ ...formData, guests: e.target.value })}
-                      className="w-full px-4 py-2.5 rounded-xl bg-cafe-950/80 border border-cafe-800 text-sm text-white focus:outline-none focus:ring-2 focus:ring-amber-500/50 focus:border-amber-500"
-                    >
-                      <option value="1 Guest">1 Guest</option>
-                      <option value="2 Guests">2 Guests (Cozy Pair)</option>
-                      <option value="3-4 Guests">3-4 Guests (Small Group)</option>
-                      <option value="5-8 Guests">5-8 Guests (Celebration)</option>
-                      <option value="8+ Guests">8+ Guests (Party Table)</option>
-                    </select>
+                    <div className="relative">
+                      <select
+                        id="contact-guests"
+                        name="contactGuests"
+                        value={formData.guests}
+                        onChange={(e) => setFormData({ ...formData, guests: e.target.value })}
+                        className="w-full h-11 pl-3.5 pr-9 rounded-xl bg-roast-950/80 border border-white/10 text-sm text-white appearance-none [color-scheme:dark] focus:outline-none focus:ring-2 focus:ring-amber-400/50 focus:border-amber-400"
+                      >
+                        <option value="1 Guest">1 Guest</option>
+                        <option value="2 Guests">2 Guests</option>
+                        <option value="3–4 Guests">3–4 Guests</option>
+                        <option value="5–8 Guests">5–8 Guests</option>
+                        <option value="8+ Guests">8+ Guests</option>
+                      </select>
+                      <ChevronDown className="w-4 h-4 text-roast-300 pointer-events-none absolute right-3 top-1/2 -translate-y-1/2" />
+                    </div>
                   </div>
                 ) : (
                   <div>
-                    <label className="block text-xs font-medium text-cafe-300 mb-1.5">
-                      Preferred Date or Time
+                    <label htmlFor="contact-email" className="block text-xs font-medium text-roast-200 mb-1.5">
+                      Email (Optional)
                     </label>
                     <input
-                      type="text"
-                      placeholder="e.g. Today evening / Saturday 5 PM"
-                      value={formData.time}
-                      onChange={(e) => setFormData({ ...formData, time: e.target.value })}
-                      className="w-full px-4 py-2.5 rounded-xl bg-cafe-950/80 border border-cafe-800 text-sm text-white placeholder-cafe-500 focus:outline-none focus:ring-2 focus:ring-amber-500/50 focus:border-amber-500"
+                      id="contact-email"
+                      name="contactEmail"
+                      type="email"
+                      placeholder="you@example.com"
+                      value={formData.email}
+                      onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                      className="w-full h-11 px-3.5 rounded-xl bg-roast-950/80 border border-white/10 text-sm text-white placeholder-roast-500 focus:outline-none focus:ring-2 focus:ring-amber-400/50 focus:border-amber-400"
                     />
                   </div>
                 )}
               </div>
 
-              {/* Quick Item Selection for pre-orders */}
+              {/* Menu Item Chips */}
               <div>
-                <label className="block text-xs font-semibold text-cafe-300 uppercase tracking-wider mb-2">
-                  Select Items You're Interested In (Click to toggle):
+                <label className="block font-mono text-[10px] font-bold uppercase tracking-wider text-roast-300 mb-2">
+                  Mention Specific Menu Items (Optional)
                 </label>
-                <div className="flex flex-wrap gap-2">
-                  {availableQuickItems.map((item) => {
-                    const isSelected = formData.selectedItems.includes(item);
+                <div className="flex flex-wrap gap-1.5">
+                  {MENU_ITEMS.map((item) => {
+                    const selected = formData.selectedItems.includes(item.name);
                     return (
                       <button
                         type="button"
-                        key={item}
-                        onClick={() => toggleItemSelection(item)}
-                        className={`text-xs px-3 py-1.5 rounded-lg border transition-all ${
-                          isSelected
-                            ? 'bg-amber-500 text-cafe-950 border-amber-400 font-bold'
-                            : 'bg-cafe-950/50 text-cafe-300 border-cafe-800 hover:border-cafe-600'
+                        key={item.id}
+                        onClick={() => toggleItemSelection(item.name)}
+                        className={`px-2.5 py-1.5 rounded-lg text-[11px] font-medium border transition-all ${
+                          selected
+                            ? 'bg-amber-400 text-roast-950 border-amber-400 font-bold'
+                            : 'bg-roast-950/60 text-roast-200 border-white/[0.08] hover:border-white/25'
                         }`}
                       >
-                        {isSelected ? '✓ ' : '+ '}{item}
+                        {selected ? '✓ ' : '+ '}
+                        {item.name}
                       </button>
                     );
                   })}
                 </div>
               </div>
 
-              {/* Special Message */}
+              {/* Notes */}
               <div>
-                <label className="block text-xs font-medium text-cafe-300 mb-1.5">
-                  Special Notes or Requirements
+                <label htmlFor="contact-message" className="block text-xs font-medium text-roast-200 mb-1.5">
+                  Notes or Special Request
                 </label>
                 <textarea
+                  id="contact-message"
+                  name="contactMessage"
                   rows="3"
-                  placeholder="e.g. Need extra spicy Maggi, birthday candle on chocolate cake, or quiet corner for reading..."
+                  placeholder="e.g. Celebrating a birthday, extra ginger in chai, or quiet table..."
                   value={formData.message}
                   onChange={(e) => setFormData({ ...formData, message: e.target.value })}
-                  className="w-full px-4 py-2.5 rounded-xl bg-cafe-950/80 border border-cafe-800 text-sm text-white placeholder-cafe-500 focus:outline-none focus:ring-2 focus:ring-amber-500/50 focus:border-amber-500 resize-none"
+                  className="w-full p-3.5 rounded-xl bg-roast-950/80 border border-white/10 text-sm text-white placeholder-roast-500 focus:outline-none focus:ring-2 focus:ring-amber-400/50 focus:border-amber-400 resize-none"
                 />
               </div>
 
-              {/* Action Buttons */}
-              <div className="pt-2 flex flex-col sm:flex-row items-center gap-3">
+              {/* Live Message Preview Box */}
+              {showPreview && (
+                <pre className="p-4 rounded-2xl bg-roast-950 border border-amber-500/30 font-mono text-[11px] text-amber-100 whitespace-pre-wrap leading-relaxed">
+                  {buildMessageContent()}
+                </pre>
+              )}
+
+              {fieldError && (
+                <p className="text-xs font-semibold text-rose-200 bg-rose-950/80 border border-rose-500/40 rounded-xl px-4 py-3">
+                  {fieldError}
+                </p>
+              )}
+
+              {/* Dispatch Buttons */}
+              <div className="flex flex-col sm:flex-row gap-3 pt-1">
                 <button
                   type="button"
                   onClick={handleSendWhatsApp}
-                  className="w-full sm:flex-1 flex items-center justify-center gap-2 py-3 px-6 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm shadow-lg shadow-emerald-950/50 transition-all hover:-translate-y-0.5"
+                  className="w-full sm:w-auto sm:flex-1 h-12 px-6 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-[0.98] text-white font-bold text-sm shadow-lg shadow-emerald-950/40 flex items-center justify-center gap-2 transition-all"
                 >
-                  <MessageCircle className="w-4 h-4 text-emerald-200" />
+                  <MessageCircle className="w-4 h-4" />
                   <span>Send via WhatsApp</span>
                 </button>
-
                 <button
                   type="button"
                   onClick={handleSendEmail}
-                  className="w-full sm:w-auto flex items-center justify-center gap-2 py-3 px-6 rounded-xl bg-white/10 hover:bg-white/20 text-white font-semibold text-sm border border-white/20 transition-all"
+                  className="w-full sm:w-auto h-12 px-6 rounded-xl bg-white/[0.08] hover:bg-white/[0.15] active:scale-[0.98] text-white font-semibold text-sm border border-white/15 flex items-center justify-center gap-2 transition-all"
                 >
                   <Mail className="w-4 h-4 text-amber-300" />
                   <span>Send via Email</span>
                 </button>
               </div>
-
-              <p className="text-[11px] text-center text-cafe-400">
-                🔒 We respect your privacy. Inquiries are sent directly to Prajwal Kumar ({CAFE_INFO.phone}) without third-party tracking.
-              </p>
-
             </form>
           </div>
 
-          {/* Right Column: Interactive Map, Address & Cafe Amenities */}
-          <div className="lg:col-span-5 space-y-6">
-            
-            {/* Address & Direction Card */}
-            <div className="p-6 rounded-3xl bg-cafe-900/90 border border-cafe-800 shadow-xl backdrop-blur-md">
+          {/* Right: Real Yelahanka Location & Map */}
+          <div className="lg:col-span-5 min-w-0 space-y-5">
+            <div className="p-6 rounded-3xl bg-roast-900/70 border border-white/[0.09] backdrop-blur-xl shadow-xl">
               <div className="flex items-center gap-3 mb-4">
-                <div className="w-10 h-10 rounded-xl bg-amber-500/20 text-amber-400 flex items-center justify-center">
+                <div className="w-10 h-10 rounded-xl bg-amber-500/15 border border-amber-400/25 text-amber-300 flex items-center justify-center shrink-0">
                   <MapPin className="w-5 h-5" />
                 </div>
                 <div>
-                  <h4 className="font-serif text-lg font-bold text-white">Visit Pradya Cafe House</h4>
-                  <p className="text-xs text-cafe-300">Cozy seating in Bengaluru</p>
+                  <h3 className="font-serif text-lg font-bold text-white">Find Us in Yelahanka</h3>
+                  <p className="font-mono text-[11px] text-roast-300">PIN · 560064</p>
                 </div>
               </div>
 
-              <div className="p-4 rounded-2xl bg-cafe-950/70 border border-cafe-800/80 mb-5">
-                <p className="text-sm font-semibold text-white">Pradya Cafe House</p>
-                <p className="text-xs text-cafe-300 mt-1 leading-relaxed">
-                  {CAFE_INFO.address}
-                </p>
-                <div className="mt-3 flex items-center gap-4 text-xs">
+              <div className="p-4 rounded-2xl bg-roast-950/80 border border-white/[0.08] mb-5 space-y-3">
+                <div>
+                  <p className="font-serif font-bold text-sm text-white">{CAFE_INFO.name}</p>
+                  <p className="text-xs text-roast-200 mt-1 leading-relaxed">
+                    {CAFE_INFO.address}
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-3 pt-1">
                   <a
-                    href="https://maps.google.com/?q=Pradya+Cafe+House+Bengaluru"
+                    href={CAFE_INFO.mapsUrl}
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex items-center gap-1.5 text-amber-400 hover:text-amber-300 font-semibold underline"
+                    className="inline-flex items-center gap-1.5 text-xs font-bold text-amber-300 hover:text-amber-200 underline underline-offset-4"
                   >
                     <span>Open in Google Maps</span>
-                    <ExternalLink className="w-3 h-3" />
+                    <ExternalLink className="w-3.5 h-3.5" />
                   </a>
+                  <button
+                    type="button"
+                    onClick={() => copyToClipboard(CAFE_INFO.address, 'address', 'Cafe address')}
+                    className="inline-flex items-center gap-1 text-xs font-medium text-roast-300 hover:text-white transition-colors"
+                  >
+                    {copiedKey === 'address' ? (
+                      <Check className="w-3.5 h-3.5 text-emerald-400" />
+                    ) : (
+                      <Copy className="w-3.5 h-3.5" />
+                    )}
+                    <span>Copy Address</span>
+                  </button>
                 </div>
               </div>
 
-              {/* Embedded Google Map */}
-              <div className="h-64 rounded-2xl overflow-hidden border border-cafe-800 shadow-inner relative">
+              {/* Embedded Map Centered on RWF West Colony, Yelahanka New Town */}
+              <div className="h-64 rounded-2xl overflow-hidden border border-white/10 bg-roast-950">
                 <iframe
-                  title="Pradya Cafe House Location Map"
-                  src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d124414.54474775439!2d77.534072!3d12.9715987!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x3bae1670c9b44e6d%3A0xf8dfc3e8517e4fe0!2sBengaluru%2C%20Karnataka!5e0!3m2!1sen!2sin!4v1700000000000!5m2!1sen!2sin"
+                  title="Pradya Cafe House — RWF West Colony, Yelahanka New Town, Bengaluru 560064"
+                  src={CAFE_INFO.mapsEmbedUrl}
                   width="100%"
                   height="100%"
-                  style={{ border: 0, filter: 'contrast(1.05) saturate(1.1)' }}
-                  allowFullScreen=""
+                  style={{ border: 0 }}
+                  allowFullScreen
                   loading="lazy"
                   referrerPolicy="no-referrer-when-downgrade"
                 />
               </div>
 
-              {/* Amenities list */}
-              <div className="mt-6 pt-5 border-t border-cafe-800">
-                <p className="text-xs font-semibold text-cafe-300 uppercase tracking-wider mb-3">
-                  Cafe Highlights & Amenities
-                </p>
-                <div className="grid grid-cols-2 gap-2.5 text-xs text-cafe-200">
-                  <div className="flex items-center gap-2">
-                    <span className="text-amber-400">☕</span>
-                    <span>Fresh Decoction</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <span className="text-amber-400">📶</span>
-                    <span>Free High-Speed Wi-Fi</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <span className="text-amber-400">🛵</span>
-                    <span>Takeaway & Delivery</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <span className="text-amber-400">🅿️</span>
-                    <span>Easy Two-Wheeler Parking</span>
-                  </div>
-                </div>
+              <div className="mt-5 pt-4 border-t border-white/[0.08] flex items-center justify-between text-xs text-roast-300">
+                <span>Daily Hours</span>
+                <span className="font-mono font-bold text-white tabular-nums">
+                  {CAFE_INFO.hours.daily}
+                </span>
               </div>
-
             </div>
-
           </div>
-
         </div>
-
       </div>
     </section>
   );
 }
-

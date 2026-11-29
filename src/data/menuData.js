@@ -1,180 +1,213 @@
+import heroCafeImg from '../assets/images/hero-cafe.jpg';
+import drinkChaiImg from '../assets/images/drink-chai.jpg';
+import comfortFoodsImg from '../assets/images/comfort-foods.jpg';
+
+export const CAFE_IMAGES = {
+  hero: heroCafeImg,
+  chai: drinkChaiImg,
+  comfort: comfortFoodsImg,
+};
+
 export const CAFE_INFO = {
-  name: "Pradya Cafe House",
-  founder: "Prajwal Kumar",
-  phone: "8296507938",
-  formattedPhone: "+91 8296507938",
-  email: "pradyacafehouse@gmail.com",
-  tagline: "Where every sip feels like home",
-  address: "14th Cross, Greenview Boulevard, Bengaluru, Karnataka 560038",
-  city: "Bengaluru",
+  name: 'Pradya Cafe House',
+  founder: 'Prajwal Kumar',
+  phone: '8296507938',
+  formattedPhone: '+91 8296507938',
+  email: 'pradyacafehouse@gmail.com',
+  tagline: 'Where every sip feels like home',
+  address: 'Yelahanka, RWF West Colony, Yelahanka New Town, Bengaluru, Karnataka 560064',
+  shortAddress: 'RWF West Colony, Yelahanka New Town, Bengaluru 560064',
   hours: {
-    weekdays: "7:30 AM – 10:30 PM",
-    weekends: "7:30 AM – 11:00 PM",
-    isOpenNow: true,
+    daily: '8:00 AM – 10:00 PM',
+    openHour: 8,
+    closeHour: 22,
   },
-  social: {
-    instagram: "https://instagram.com/pradyacafehouse",
-    facebook: "https://facebook.com/pradyacafehouse",
-  }
+  mapsUrl:
+    'https://www.google.com/maps/search/?api=1&query=RWF+West+Colony+Yelahanka+New+Town+Bengaluru+Karnataka+560064',
+  mapsEmbedUrl:
+    'https://maps.google.com/maps?q=RWF%20West%20Colony,%20Yelahanka%20New%20Town,%20Bengaluru,%20Karnataka%20560064&t=&z=15&ie=UTF8&iwloc=&output=embed',
 };
 
 export const MENU_CATEGORIES = [
-  { id: 'all', name: 'All Specialties' },
-  { id: 'drinks', name: 'Artisanal Drinks', icon: 'Coffee' },
-  { id: 'bakery', name: 'Oven-Fresh Bakery', icon: 'Cake' },
-  { id: 'foods', name: 'Comfort Foods', icon: 'Utensils' },
+  { id: 'all', name: 'All Items' },
+  { id: 'drinks', name: 'Hot & Brewed Drinks' },
+  { id: 'bakery', name: 'Cakes & Bakery' },
+  { id: 'foods', name: 'Hot Comfort Foods' },
 ];
 
 export const MENU_ITEMS = [
-  // Drinks
+  // Drinks (tea, coffee, lemon tea, ginger tea, black coffee)
   {
     id: 'drink-tea',
-    name: 'Special Masala Chai',
+    name: 'Classic Masala Tea',
     category: 'drinks',
     price: 25,
-    tag: 'Bestseller',
+    dietary: 'veg',
+    tag: 'House Favorite',
     prepTime: '4 mins',
-    description: 'Slow-brewed Assam tea leaves infused with hand-crushed cardamom, cloves, and rich dairy milk.',
-    image: 'https://images.unsplash.com/photo-1576092768241-dec231879fc3?auto=format&fit=crop&w=800&q=80',
-    popular: true,
+    description:
+      'Slow-simmered Assam tea leaves infused with freshly crushed cardamom and warm milk.',
+    image:
+      'https://images.unsplash.com/photo-1571934811356-5cc061b6821f?auto=format&fit=crop&w=800&q=80',
+    fallbackImage: drinkChaiImg,
+    options: ['Classic', 'Kadak (Strong)', 'Less Sugar'],
   },
   {
     id: 'drink-coffee',
-    name: 'South Indian Filter Coffee',
+    name: 'Hot Filter Coffee',
     category: 'drinks',
     price: 35,
-    tag: 'House Special',
+    dietary: 'veg',
+    tag: 'Signature Brew',
     prepTime: '5 mins',
-    description: 'Signature chicory-blended dark roast decoction frothed with boiling whole milk for a velvety froth.',
-    image: 'https://images.unsplash.com/photo-1514432324607-a09d9b4aefdd?auto=format&fit=crop&w=800&q=80',
-    popular: true,
+    description:
+      'Rich freshly brewed coffee decoction frothed with hot farm milk for a velvety finish.',
+    image:
+      'https://images.unsplash.com/photo-1514432324607-a09d9b4aefdd?auto=format&fit=crop&w=800&q=80',
+    fallbackImage: heroCafeImg,
+    options: ['Regular', 'Strong', 'Less Sugar'],
   },
   {
     id: 'drink-ginger-tea',
-    name: 'Kadak Ginger Tea (Adrak Chai)',
+    name: 'Kadak Ginger Tea',
     category: 'drinks',
     price: 30,
-    tag: 'Immunity Boost',
+    dietary: 'veg',
+    tag: 'Morning Ritual',
     prepTime: '5 mins',
-    description: 'Crushed fresh ginger root steeped into robust black tea for a spicy, soul-warming kick.',
-    image: 'https://images.unsplash.com/photo-1544787219-7f47ccb76574?auto=format&fit=crop&w=800&q=80',
-    popular: false,
+    description:
+      'Freshly pounded ginger root steeped into brisk tea leaves for a soothing, warming kick.',
+    image: drinkChaiImg,
+    fallbackImage: drinkChaiImg,
+    options: ['Extra Ginger', 'Less Sugar', 'Normal'],
   },
   {
     id: 'drink-lemon-tea',
-    name: 'Honey Lemon Infusion Tea',
+    name: 'Honey Lemon Tea',
     category: 'drinks',
     price: 35,
-    tag: 'Refreshing',
+    dietary: 'veg',
+    tag: 'Light & Zesty',
     prepTime: '3 mins',
-    description: 'Crisp Nilgiri golden tea balanced with fresh squeezed lemon juice and raw wild honey.',
-    image: 'https://images.unsplash.com/photo-1558160074-4d7d8bdf4256?auto=format&fit=crop&w=800&q=80',
-    popular: false,
+    description:
+      'Crisp amber black tea brightened with freshly squeezed lemon and a touch of pure honey.',
+    image:
+      'https://images.unsplash.com/photo-1558160074-4d7d8bdf4256?auto=format&fit=crop&w=800&q=80',
+    fallbackImage: drinkChaiImg,
+    options: ['Hot', 'Extra Lemon', 'No Sugar'],
   },
   {
     id: 'drink-black-coffee',
-    name: 'Artisan Pour-Over Black Coffee',
+    name: 'Pure Black Coffee',
     category: 'drinks',
-    price: 45,
-    tag: 'Single Origin',
+    price: 40,
+    dietary: 'veg',
+    tag: 'Bold Roast',
     prepTime: '4 mins',
-    description: 'Pure single-estate Arabica beans delivering nutty notes and clean aromatic crema.',
-    image: 'https://images.unsplash.com/photo-1517256064527-09c73fc73e38?auto=format&fit=crop&w=800&q=80',
-    popular: false,
+    description:
+      'Clean, aromatic roasted coffee served pure without milk — bold body and crisp crema.',
+    image:
+      'https://images.unsplash.com/photo-1517256064527-09c73fc73e38?auto=format&fit=crop&w=800&q=80',
+    fallbackImage: heroCafeImg,
+    options: ['No Sugar', 'Mild Sweet', 'Extra Strong'],
   },
 
-  // Bakery & Sweets
+  // Bakery (cakes, pastries, cookies, biscuits)
   {
     id: 'bakery-cakes',
-    name: 'Belgian Chocolate Truffle Cake',
+    name: 'Fresh Layered Cakes',
     category: 'bakery',
     price: 90,
-    tag: "Chef's Special",
+    dietary: 'veg',
+    tag: 'Celebration Pick',
     prepTime: 'Fresh Slice',
-    description: 'Layers of moist dark chocolate sponge draped in silky 54% dark Belgian cocoa ganache.',
-    image: 'https://images.unsplash.com/photo-1578985545062-69928b1d9587?auto=format&fit=crop&w=800&q=80',
-    popular: true,
+    description:
+      'Soft, moist sponge layered with rich cocoa ganache and cream — ask Prajwal for whole-cake orders.',
+    image:
+      'https://images.unsplash.com/photo-1578985545062-69928b1d9587?auto=format&fit=crop&w=800&q=80',
+    fallbackImage: heroCafeImg,
+    options: ['Single Slice', 'Warmed', 'Pre-Order Whole Cake'],
   },
   {
     id: 'bakery-pastries',
-    name: 'French Butter Croissants & Pastries',
+    name: 'Oven-Fresh Pastries',
     category: 'bakery',
     price: 75,
-    tag: 'Oven Fresh',
-    prepTime: 'Fresh Daily',
-    description: 'Flaky, golden laminated pastry with 36 layers of pure churned butter and fruit compote.',
-    image: 'https://images.unsplash.com/photo-1555507036-ab1f4038808a?auto=format&fit=crop&w=800&q=80',
-    popular: false,
+    dietary: 'veg',
+    tag: 'Daily Bake',
+    prepTime: 'Ready',
+    description:
+      'Delicate frosted cream pastries and flaky golden bakery bakes curated fresh every day.',
+    image:
+      'https://images.unsplash.com/photo-1555507036-ab1f4038808a?auto=format&fit=crop&w=800&q=80',
+    fallbackImage: heroCafeImg,
+    options: ['Classic Cream', 'Chocolate', 'Warmed'],
   },
   {
     id: 'bakery-cookies',
-    name: 'Gourmet Choco-Chunk Cookies',
+    name: 'Choco-Chunk Cookies',
     category: 'bakery',
     price: 40,
-    tag: 'Crunchy & Chewy',
+    dietary: 'veg',
+    tag: 'Crisp & Chewy',
     prepTime: 'Ready',
-    description: 'Warm browned-butter cookies studded with melting chocolate chunks and a pinch of sea salt.',
-    image: 'https://images.unsplash.com/photo-1499636136210-6f4ee915583e?auto=format&fit=crop&w=800&q=80',
-    popular: true,
+    description:
+      'Golden butter cookies baked with dark chocolate chunks — perfect alongside filter coffee.',
+    image:
+      'https://images.unsplash.com/photo-1499636136210-6f4ee915583e?auto=format&fit=crop&w=800&q=80',
+    fallbackImage: heroCafeImg,
+    options: ['Pack of 2', 'Pack of 4', 'Warm Up'],
   },
   {
     id: 'bakery-biscuits',
-    name: 'Traditional Osmania & Butter Biscuits',
+    name: 'Classic Tea Biscuits',
     category: 'bakery',
     price: 30,
+    dietary: 'veg',
     tag: 'Chai Companion',
-    prepTime: 'Pair of 4',
-    description: 'Heritage melt-in-mouth sweet and salty tea biscuits baked fresh every sunrise.',
-    image: 'https://images.unsplash.com/photo-1590080875515-8a3a8dc5735e?auto=format&fit=crop&w=800&q=80',
-    popular: false,
+    prepTime: 'Ready',
+    description:
+      'Melt-in-the-mouth butter and salted tea biscuits baked for dipping into hot masala chai.',
+    image:
+      'https://images.unsplash.com/photo-1590080875515-8a3a8dc5735e?auto=format&fit=crop&w=800&q=80',
+    fallbackImage: heroCafeImg,
+    options: ['Plate of 4', 'With Tea'],
   },
 
-  // Comfort Foods
+  // Comfort Foods (maggie, bread omlette)
   {
     id: 'food-maggi',
-    name: 'Cafe-Style Masala Tadka Maggi',
+    name: 'Cafe Masala Maggi',
     category: 'foods',
     price: 60,
+    dietary: 'veg',
     tag: 'All-Time Favorite',
     prepTime: '7 mins',
-    description: 'Tossed with butter, crunchy capsicum, sweet corn, green peas, and house secret masala.',
-    image: 'https://images.unsplash.com/photo-1612927601601-6638404737ce?auto=format&fit=crop&w=800&q=80',
-    popular: true,
+    description:
+      'Steaming hot noodles tossed with butter, crunchy garden veggies, and classic house masala.',
+    image: comfortFoodsImg,
+    fallbackImage: comfortFoodsImg,
+    options: ['Classic Masala', 'Extra Cheese', 'Spicy Tadka'],
   },
   {
-    id: 'food-bread-omlette',
-    name: 'Fluffy Cheese Bread Omelette',
+    id: 'food-bread-omelette',
+    name: 'Toasted Bread Omelette',
     category: 'foods',
     price: 70,
-    tag: 'Protein Power',
+    dietary: 'egg',
+    tag: 'Hearty & Hot',
     prepTime: '8 mins',
-    description: 'Double-egg herb omelette stuffed with melted cheddar folded between golden toasted butter bread.',
-    image: 'https://images.unsplash.com/photo-1525351484163-7529414344d8?auto=format&fit=crop&w=800&q=80',
-    popular: true,
+    description:
+      'Fluffy spiced double-egg omelette with onion, green chilli, and herbs folded into butter-toasted bread.',
+    image:
+      'https://images.unsplash.com/photo-1525351484163-7529414344d8?auto=format&fit=crop&w=800&q=80',
+    fallbackImage: comfortFoodsImg,
+    options: ['Classic Butter', 'With Cheese', 'Extra Spicy'],
   },
 ];
 
-export const TESTIMONIALS = [
-  {
-    id: 1,
-    name: "Aakash Sharma",
-    role: "Regular Visitor",
-    comment: "The ginger tea and tadka maggi here have become my daily evening ritual. Prajwal and his team make you feel genuinely welcome every single visit.",
-    rating: 5,
-  },
-  {
-    id: 2,
-    name: "Sneha Reddy",
-    role: "Coffee Enthusiast",
-    comment: "Hands down the best filter coffee in the neighborhood. Perfectly balanced aroma and froth. The chocolate cake is pure bliss!",
-    rating: 5,
-  },
-  {
-    id: 3,
-    name: "Rohan Varma",
-    role: "Freelance Designer",
-    comment: "Such a warm, peaceful ambiance to work or read a book. The tagline is 100% true — every sip truly feels like home.",
-    rating: 5,
-  },
-];
-
+/**
+ * Space reserved for real, verified customer reviews.
+ * Add real guest reviews here as they arrive from Google Maps or WhatsApp.
+ */
+export const VERIFIED_REVIEWS = [];
